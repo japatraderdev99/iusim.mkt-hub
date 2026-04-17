@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.dump
+*.sql
+*.crt
+.env
+.env.local
+material-web-main/
+source-repo/

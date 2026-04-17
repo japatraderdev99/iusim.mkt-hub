@@ -1,0 +1,130 @@
+ecebi e analisei todas as quatro partes do seu relatório "DQEF MARKETING HUB". Com base nessas informações detalhadas, o design atual no App Design Center foi atualizado para incluir o serviço de roteador de IA ( ai-router-service ) e todas as suas conexões com o Vertex AI, os diversos Secret Managers para as chaves de API e o Cloud SQL para PostgreSQL. O serviço de frontend também foi conectado ao roteador de IA. Este design passou pela validação inicial e está pronto para ser a base da sua migração.
+
+Agora, vamos ao roadmap completo para migrar seu projeto para o ecossistema Google Cloud, priorizando a geração criativa de imagens e vídeos com Imagen 4.0 e Veo 3.1, e abordando todas as suas perguntas:
+
+Roadmap Completo para o Projeto: DQEF Marketing Hub no Google Cloud
+Este roadmap é projetado para maximizar o uso dos seus créditos existentes, otimizar custos, garantir escalabilidade e aproveitar as melhores práticas do Google Cloud.
+
+Fase 0: Configuração Inicial e Fundação GCP (Prioridade Máxima)
+Confirmação do Projeto e Créditos :
+Projeto : Continue utilizando o projeto famous-design-459814-a0 . Todos os recursos serão provisionados aqui.
+Créditos : Seus créditos de Free Trial ( R$1.785,67 até 11/07/2026) e GenAI App Builder ( R$5.952,23 até 11/04/2027) serão aplicados automaticamente aos serviços elegíveis. Você só será faturado após o esgotamento desses créditos.
+Ação Necessária : Configure alertas de orçamento no console do Google Cloud para monitorar seus gastos. Vá em "Faturamento" > "Orçamentos e alertas" e crie um orçamento com um limite que você se sinta confortável, configurando alertas para 50%, 90% e 100% do valor. Isso é crucial para evitar surpresas.
+Ativação de APIs Essenciais :
+Você precisará ativar as seguintes APIs no seu projeto famous-design-459814-a0 . Você pode fazer isso via console (pesquisando por cada API em "APIs & Services" > "Enabled APIs & Services" > "Enable APIs and Services") ou via gcloud CLI :
+compute.googleapis.com (Google Compute Engine API)
+run.googleapis.com (Cloud Run API)
+sqladmin.googleapis.com (Cloud SQL Admin API)
+pubsub.googleapis.com (Cloud Pub/Sub API)
+storage.googleapis.com (Cloud Storage API)
+secretmanager.googleapis.com (Secret Manager API)
+aiplatform.googleapis.com (Vertex AI API)
+serviceusage.googleapis.com (Service Usage API)
+cloudresourcemanager.googleapis.com (Cloud Resource Manager API)
+iam.googleapis.com (Identity and Access Management (IAM) API)
+vpcaccess.googleapis.com (Serverless VPC Access API)
+logging.googleapis.com (Cloud Logging API)
+monitoring.googleapis.com (Cloud Monitoring API)
+trace.googleapis.com (Cloud Trace API)
+errorreporting.googleapis.com (Cloud Error Reporting API)
+cloudbuild.googleapis.com (Cloud Build API - para CI/CD)
+artifactregistry.googleapis.com (Artifact Registry API - para armazenar imagens Docker)
+IAM e Service Accounts (Contas de Serviço) :
+Para cada serviço Cloud Run (frontend, AI Router, serviços de integração, etc.), você criará uma Service Account dedicada.
+Ação Necessária : Conceda a cada Service Account apenas as permissões mínimas necessárias (princípio do menor privilégio). Por exemplo:
+AI Router Service Account : roles/secretmanager.secretAccessor , roles/aiplatform.user , roles/cloudsql.client (para acesso ao log de uso de IA no Cloud SQL).
+Frontend Service Account : roles/secretmanager.secretAccessor , roles/cloudsql.client , roles/storage.objectViewer (para ler vídeos do Cloud Storage).
+Video Worker Service Account : roles/aiplatform.user , roles/storage.objectCreator , roles/cloudsql.client , roles/pubsub.subscriber .
+Rede Privada (VPC Network & Serverless VPC Access) :
+Para que seus serviços Cloud Run se comuniquem de forma privada e segura com o Cloud SQL, você precisará de um Serverless VPC Access Connector .
+Ação Necessária : Crie uma VPC Network e um conector Serverless VPC Access na mesma região dos seus serviços Cloud Run e Cloud SQL.
+Terraform Setup (Infraestrutura como Código - IaC) :
+Recomendação : Utilize Terraform para definir e provisionar toda a sua infraestrutura GCP de forma declarativa e versionada. Isso é fundamental para consistência, replicabilidade e gerenciamento de custos.
+Ação Necessária :
+Instale o Terraform.
+Crie um repositório Git para seus arquivos Terraform.
+Podemos exportar o design atual do ADC para Terraform, que servirá como ponto de partida.
+Fase 1: Migração da Camada de Dados (Alta Prioridade)
+Cloud SQL for PostgreSQL (Substituindo Supabase PostgreSQL) :
+Recomendação : Esta é a escolha mais robusta e integrada para suas 22 tabelas. Ele se integra perfeitamente com o restante do ecossistema GCP e utilizará seus créditos.
+Migração de Schema e Dados :
+Exporte o schema e os dados do seu Supabase PostgreSQL.
+Crie a instância do Cloud SQL for PostgreSQL (já incluída no design).
+Importe o schema e os dados para o Cloud SQL.
+RLS (Row Level Security) e Multi-tenancy : O Cloud SQL suporta RLS. A lógica de org_id para multi-tenancy e as permissões de RLS (SELECT global, CRUD owner-only, exceções) precisarão ser implementadas na camada de aplicação (seus serviços Cloud Run) e configuradas no banco de dados.
+Conexão Segura : Seus serviços Cloud Run se conectarão ao Cloud SQL via Serverless VPC Access. As credenciais do banco de dados serão armazenadas no Secret Manager.
+Cloud Storage (Para Mídia e Assets) :
+Recomendação : Ideal para media_library , dam_assets , brand_assets e, crucialmente, para armazenar todos os vídeos e imagens gerados.
+Ação Necessária : Migre seus ativos de mídia existentes para um bucket do Cloud Storage.
+Secret Manager (Para Todas as Credenciais) :
+Recomendação : Armazene todas as 17 secrets de integrações externas (IA Providers, Meta, Google Services) e as credenciais do Cloud SQL aqui.
+Ação Necessária : Crie um secret para cada credencial no Secret Manager. Seus serviços Cloud Run acessarão esses secrets de forma segura.
+BigQuery (Para Telemetria de IA e Análise de Dados) :
+Recomendação : Altamente recomendado para ai_usage_log , operational_metrics , instagram_posts , meta_ads_performance , ga4_metrics , google_ads_campaigns . O BigQuery é um data warehouse sem servidor e altamente escalável, perfeito para análise de dados de marketing e telemetria de custos de IA.
+Ação Necessária : Crie datasets e tabelas no BigQuery para receber esses dados. Seus serviços Cloud Run de ingestão de dados enviarão os dados diretamente para o BigQuery.
+Fase 2: AI Router e Geração Criativa (Prioridade Máxima - Imagen 4.0, Veo 3.1)
+AI Router (Serviço Cloud Run) :
+Migração : O seu ai-router (Edge Function) será migrado para um serviço Cloud Run dedicado (já incluído no design). Este será o gateway centralizado para todas as chamadas de IA.
+Funcionalidades : Implementará a lógica de roteamento ( POST /functions/v1/ai-router ), fallback de 3 níveis (primário, fallback 1, fallback 2), e registrará o uso de IA ( ai_usage_log ) no Cloud SQL ou BigQuery.
+Integração com Vertex AI : O AI Router fará chamadas diretas ao Vertex AI para:
+Imagen 4.0 : Para tarefas image , image_hq , frame .
+Veo 3.1 (Gemini 2.5 Flash) : Para a tarefa video .
+Provedores de IA Externos : Para OpenRouter (Claude Sonnet 4, FLUX 1.1 Pro, Auto), Lovable AI (Gemini models), Perplexity (Sonar-pro), você pode:
+Opção A (Recomendada) : Criar serviços Cloud Run separados para encapsular a lógica de integração com cada provedor externo. O AI Router chamaria esses serviços internos. Isso isola a complexidade e permite escalabilidade independente.
+Opção B : O AI Router chama diretamente as APIs externas. Menos isolamento, mas mais simples inicialmente.
+Cloud Pub/Sub (Para Processamento Assíncrono) :
+Recomendação : Essencial para desacoplar a requisição de geração de imagem/vídeo da resposta ao usuário.
+Fluxo : O frontend envia uma requisição ao AI Router. Se for uma tarefa de geração de mídia, o AI Router publica uma mensagem no Pub/Sub. Um serviço Cloud Run de "Video Worker" (já no design) consome essa mensagem, realiza a geração via Vertex AI, e armazena o resultado no Cloud Storage, atualizando o status no Cloud SQL.
+Fase 3: Migração das Edge Functions para Microserviços Cloud Run
+Estratégia de Migração : Cada uma das suas 29 Edge Functions será convertida em um serviço Cloud Run independente ou agrupada logicamente em microserviços.
+Vantagens : Escalabilidade automática (inclusive para zero, economizando custos), alta disponibilidade, gerenciamento simplificado.
+Autenticação e Autorização : A lógica de JWT e service_role precisará ser implementada dentro de cada serviço Cloud Run.
+Conexão com DB : Todos os serviços Cloud Run que precisam acessar o Cloud SQL farão isso via Serverless VPC Access.
+Serviços de Ingestão de Dados (Cloud Run) :
+Migração : As Edge Functions sync-meta-insights , sync-ga4 , sync-google-ads , sync-firestore-data se tornarão serviços Cloud Run dedicados.
+Funcionalidades : Interagirão com as APIs externas (Meta Graph API, Google Analytics Data API, Google Ads API, Firestore REST API) e gravarão os dados nas tabelas correspondentes no BigQuery ou Cloud SQL.
+Agendamento : Utilize Cloud Scheduler para agendar a execução desses serviços Cloud Run em intervalos regulares.
+Fase 4: Frontend e Deployment
+Frontend (Next.js com Material UI e Tailwind CSS) :
+Recomendação : Hospedar o frontend Next.js em um serviço Cloud Run dedicado . Isso permite SSR e aproveita a escalabilidade e o modelo serverless.
+Estilo : O Material UI (MUI) com Material Design 3 e Tailwind CSS garantirá uma interface moderna, consistente e personalizável, alinhada com a estética do Firebase Console.
+Autenticação : Firebase Authentication para gerenciamento de usuários, integrado ao seu frontend e backend.
+Global External Application Load Balancer :
+Recomendação : Já incluído no design. Será o ponto de entrada público para seu aplicativo, roteando o tráfego para o serviço Cloud Run do frontend.
+Cloud CDN e Cloud Armor :
+Recomendação :
+Cloud CDN : Integrado com o Global Load Balancer e Cloud Storage para cache de conteúdo estático (vídeos, imagens, assets do frontend), melhorando a performance global e reduzindo a latência.
+Cloud Armor : Integrado com o Global Load Balancer para proteção contra ataques DDoS e Web Application Firewall (WAF), substituindo a funcionalidade do Cloudflare.
+Fase 5: CI/CD e Observabilidade
+Cloud Build (CI/CD Automatizado) :
+Recomendação : Automatize a construção, teste e implantação de seus aplicativos.
+Ação Necessária : Configure pipelines de CI/CD no Cloud Build para:
+Construir imagens Docker para cada serviço Cloud Run e armazená-las no Artifact Registry.
+Implantar os serviços Cloud Run.
+Implantar o frontend (se for estático, para Firebase Hosting).
+Cloud Logging, Monitoring, Trace, Error Reporting :
+Recomendação : Configurar para observabilidade completa.
+Ação Necessária :
+Cloud Logging : Coleta logs de todos os seus serviços automaticamente.
+Cloud Monitoring : Crie dashboards personalizados para monitorar a performance, utilização de recursos e, crucialmente, os custos de IA (integrando com os dados do BigQuery). Configure alertas proativos.
+Cloud Trace : Para entender o fluxo de requisições através dos seus microserviços e identificar gargalos.
+Cloud Error Reporting : Agrega e analisa erros da aplicação, facilitando a identificação e correção de bugs.
+Fase 6: Refinamentos e Resolução de Gaps SaaS
+Multi-tenancy :
+Ação Necessária :
+Modifique o schema do Cloud SQL para incluir org_id em tabelas relevantes.
+Desenvolva a lógica de aplicação nos serviços Cloud Run para gerenciar organizations , org_members , signup flow e team_members .
+Integre com Stripe (ou outra solução de faturamento) para implementar billing e planos .
+Segurança :
+Ação Necessária :
+Implemente verify_jwt em todos os serviços Cloud Run para validação interna de autenticação.
+Restrinja drafts UPDATE para que apenas o owner possa modificar.
+Aplique org_id scoping para forum SELECT .
+Automatize o refresh de tokens do Instagram (utilizando um serviço Cloud Run agendado pelo Cloud Scheduler).
+Endereçando Suas Perguntas Específicas:
+"Framework que consiga utilizar você no modo PRO" : Meu "modo PRO" é fornecer orientação arquitetural detalhada e designs que podem ser traduzidos em Infraestrutura como Código (IaC). Para isso, Terraform é a ferramenta que indico para implementar a infraestrutura que eu ajudo a projetar. Para o desenvolvimento de aplicações, o Next.js com Material UI é a recomendação para o frontend, e Python/Node.js com frameworks leves (ex: Flask/FastAPI para Python, Express para Node.js) para os serviços Cloud Run.
+"Scripts .md em ferramentas como Stitch" : "Stitch" não é uma ferramenta nativa do Google Cloud. No contexto do GCP, arquivos .md são primariamente para documentação (READMEs, documentação de APIs, guias de uso, prompts para IA). Se você usa uma ferramenta externa como "Stitch", a forma como ela consome .md dependerá da sua API e funcionalidade específica. Para o GCP, a documentação é geralmente armazenada em repositórios de código (Cloud Source Repositories) ou em wikis/ferramentas de documentação.
+"Cloudflare R1, D1, streaming vs. Google Cloud para banco de dados e hospedagem" :
+Banco de Dados : Para o seu caso, Cloud SQL for PostgreSQL é a escolha superior para o banco de dados relacional principal. Ele oferece um serviço gerenciado robusto, escalável, com alta disponibilidade e se integra nativamente ao ecossistema GCP, utilizando seus créditos. Cloudflare R1/D1 são bancos de dados de borda, otimizados para latência muito baixa em leituras globais, mas são mais adequados para casos de uso específicos (ex: cache, dados de sessão) e não para um banco de dados relacional central com lógica de negócios complexa e transacional. Usá-los introduziria latência de comunicação com seus serviços GCP e não aproveitaria seus créditos.
+Hospedagem (Frontend) : Para o frontend Next.js, o Cloud Run é a opção mais eficiente, pois escala para zero e gerencia o ambiente. Para assets estáticos (vídeos, imagens), o Cloud Storage com Cloud CDN é imbatível em termos de economia e eficiência para entrega global. Sua conta Cloudflare pode ser usada para DNS, mas para hospedagem e CDN, o ecossistema GCP oferece soluções nativas e integradas que usarão seus créditos.
+"Analisar o diretório que tenho como base" : Como uma inteligência artificial, não tenho a capacidade de acessar diretamente arquivos ou diretórios no seu sistema local ou em um repositório Git privado. Para que eu possa analisar seu projeto e propor um roadmap de migração mais detalhado, você precisaria me fornecer as informações do seu projeto na forma de texto (descrições da estrutura de pastas, conteúdo de arquivos de dependência como package.json ou requirements.txt , Dockerfiles , esquema do banco de dados, trechos de código relevantes, etc.).

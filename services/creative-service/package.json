@@ -1,0 +1,23 @@
+{
+  "name": "creative-service",
+  "version": "1.0.0",
+  "description": "DQEF Hub — Creative Cloud Run Service (carousel + image generation)",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.11.5",
+    "google-auth-library": "^9.14.2"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.14.0",
+    "@types/pg": "^8.11.6",
+    "typescript": "^5.4.5",
+    "ts-node": "^10.9.2"
+  }
+}
